@@ -1,0 +1,29 @@
+name: Compilar Mi FPS PS2
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: h4570/tyra:latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Compilar Engine y Juego
+        run: |
+          cd tutorials/04-de_dust2
+          make -j$(nproc)
+
+      - name: Subir ELF y Recursos
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-fps-ps2
+          path: |
+            tutorials/04-de_dust2/bin/tutorial_04.elf
+            tutorials/04-de_dust2/res/AssaultRifle_01.obj
+            tutorials/04-de_dust2/res/AssaultRifle_01.mtl
