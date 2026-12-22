@@ -1,17 +1,7 @@
-/*
-# _____        ____   ___
-#   |     \/   ____| |___|
-#   |     |   |   \  |   |
-#-----------------------------------------------------------------------
-# Copyright 2022, tyra - https://github.com/h4570/tyra
-# Licensed under Apache License 2.0
-# Sandro Sobczyński <sandro.sobczynski@gmail.com>
-*/
-
 #pragma once
 
 #include <tyra>
-#include <memory.h>
+#include <memory>
 #include "./camera.hpp"
 
 namespace Tyra {
@@ -25,20 +15,19 @@ class Tutorial04 : public Game {
   void loop();
 
  private:
-  void loadMesh();
+  void loadWeapon();
+  void updateWeaponPosition();
 
   Engine* engine;
-
   Camera camera;
 
-  /** 3D pipeline used for rendering static meshes */
   StaticPipeline stapip;
-
-  /** Options for static pipeline */
   StaPipOptions renderOptions;
+  StaPipLightingOptions lightingOptions;
+  Light directionalLight;
 
-  /** Mesh with de_dust2 */
-  std::unique_ptr<StaticMesh> mesh;
+  std::unique_ptr<StaticMesh> weaponMesh;
+  float recoilOffset;
 };
 
 }  // namespace Tyra
