@@ -1,78 +1,72 @@
-/*
-# _____        ____   ___
-#   |     \/   ____| |___|
-#   |     |   |   \  |   |
-#-----------------------------------------------------------------------
-# Copyright 2022, tyra - https://github.com/h4570/tyra
-# Licensed under Apache License 2.0
-# Sandro Sobczyński <sandro.sobczynski@gmail.com>
-*/
-
 #include <tyra>
 #include "tutorial_04.hpp"
 
 namespace Tyra {
 
 Tutorial04::Tutorial04(Engine* t_engine)
-    : engine(t_engine), camera(&t_engine->pad) {}
+    : engine(t_engine), camera(&t_engine->pad), recoilOffset(0.0F) {}
 
-Tutorial04::~Tutorial04() {
-  engine->renderer.getTextureRepository().freeByMesh(mesh.get());
-}
+Tutorial04::~Tutorial04() {}
 
 void Tutorial04::init() {
   stapip.setRenderer(&engine->renderer.core);
-  loadMesh();
+  engine->renderer.setClearScreenColor(Color(110.0F, 175.0F, 245.0F));
+
+  directionalLight.setDirection(Vec4(0.5F, -1.0F, 0.5F));
+  directionalLight.setAmbientColor(Color(90.0F, 90.0F, 90.0F));
+  directionalLight.setDiffuseColor(Color(200.0F, 200.0F, 200.0F));
+
+  lightingOptions.light = &directionalLight;
+  renderOptions.lighting = &lightingOptions;
+  renderOptions.frustumCulling = Tyra::PipelineFrustumCulling_None;
+
+  loadWeapon();
+}
+
+void Tutorial04::loadWeapon() {
+  ObjLoaderOptions options;
+  options.scale = 18.0F;
+
+  auto data = ObjLoader::load(FileUtils::fromCwd("AssaultRifle_01.obj"), options);
+  weaponMesh = std::make_unique<StaticMesh>(data.get());
+}
+
+void Tutorial04::updateWeaponPosition() {
+  if (engine->pad.getClicked().Cross || engine->pad.getClicked().R1) {
+    recoilOffset = 8.0F;
+  }
+
+  if (recoilOffset > 0.0F) {
+    recoilOffset -= 0.8F;
+    if (recoilOffset < 0.0F) recoilOffset = 0.0F;
+  }
+
+  Vec4 forward = Vec4(camera.unitCircle.x, 0.0F, camera.unitCircle.z).getNormalized();
+  Vec4 right = Vec4(-forward.z, 0.0F, forward.x);
+
+  float distForward = 32.0F - recoilOffset;
+  float distRight = 14.0F;
+  float distDown = -14.0F;
+
+  weaponMesh->translation.set(
+      camera.position.x + forward.x * distForward + right.x * distRight,
+      camera.position.y + distDown,
+      camera.position.z + forward.z * distForward + right.z * distRight);
+
+  float yaw = Math::atan2(forward.x, forward.z);
+  weaponMesh->rotation.set(0.0F, yaw + Math::PI, 0.0F);
 }
 
 void Tutorial04::loop() {
-  /** Update camera's lookAt and position */
   camera.update();
+  updateWeaponPosition();
 
   engine->renderer.beginFrame(camera.getCameraInfo());
   {
-    /** Upload static pipeline's VU1 programs */
     engine->renderer.renderer3D.usePipeline(stapip);
-
-    /**
-     * Render de_dust2.
-     *
-     * If you see clipping issues (visual glitches),
-     * You can check how to fix them in #02 YT tutorial.
-     */
-    stapip.render(mesh.get(), renderOptions);
+    stapip.render(weaponMesh.get(), renderOptions);
   }
   engine->renderer.endFrame();
-}
-
-void Tutorial04::loadMesh() {
-  ObjLoaderOptions options;
-  options.scale = 200.0F;
-
-  /**
-   * Load mesh data
-   * Texture file names are loaded from .mtl file (map_Kd field).
-   */
-  auto data =
-      ObjLoader::load(FileUtils::fromCwd("de_dust2/de_dust2.obj"), options);
-
-  /** Create mesh with loaded data */
-  mesh = std::make_unique<StaticMesh>(data.get());
-
-  /**
-   * Disable frustum culling in render options,
-   * because it not make sense to perform
-   * frustum check on entire map (which will be always visible)
-   */
-  renderOptions.frustumCulling = Tyra::PipelineFrustumCulling_None;
-
-  /**
-   * Function which load all textures into texture repository.
-   * It will automatically extract filename from path (map_Kd) and add
-   * proper extension.
-   */
-  engine->renderer.getTextureRepository().addByMesh(
-      mesh.get(), FileUtils::fromCwd("de_dust2/"), "png");
 }
 
 }  // namespace Tyra
